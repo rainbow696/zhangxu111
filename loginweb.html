@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>用户登录 | 现代界面</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    
+    <style>
+        /*1. CSS 变量与主题（为暗色模式做准备）*/
+        :root {
+            /* 浅色模式变量 */
+            --bg-color: #f0f4f8; /* 柔和背景 */
+            --card-bg: #ffffff;
+            --text-color: #334155;
+            --primary-color: #4f46e5; /* 现代紫色/靛蓝色 */
+            --primary-hover: #4338ca;
+            --border-color: #e2e8f0;
+            --input-bg: #f8fafc;
+            --placeholder-color: #94a3b8;
+            --link-color: var(--primary-color);
+            --shadow-light: 0 4px 15px rgba(0, 0, 0, 0.05);
+            --shadow-hover: 0 10px 30px rgba(0, 0, 0, 0.1);
+        }
+
+        /* 暗色模式变量覆盖 */
+        .dark-mode {
+            --bg-color: #1e293b;
+            --card-bg: #334155;
+            --text-color: #f8fafc;
+            --primary-color: #6366f1; /* 保持可见性的浅色主色 */
+            --primary-hover: #818cf8;
+            --border-color: #475569;
+            --input-bg: #475569;
+            --placeholder-color: #cbd5e1;
+            --link-color: var(--primary-color);
+            --shadow-light: 0 4px 15px rgba(0, 0, 0, 0.3);
+            --shadow-hover: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+        
+        body {
+            background-color: var(--bg-color);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: background-color 0.4s; /* 平滑过渡 */
+        }
+        
+        /* 2. 容器和头部样式 */
+        .login-container {
+            background-color: var(--card-bg);
+            border-radius: 16px; /* 更大的圆角 */
+            box-shadow: var(--shadow-light);
+            width: 100%;
+            max-width: 420px;
+            padding: 40px 30px;
+            transition: all 0.4s;
+            position: relative; /* 用于主题切换按钮定位 */
+            color: var(--text-color);
+        }
+        
+        .login-header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .login-header h1 {
+            color: var(--primary-color);
+            font-size: 32px; /* 字体加大 */
+            font-weight: 800;
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+        }
+        
+        .login-header p {
+            color: var(--placeholder-color);
+            font-size: 16px;
+        }
+        
+        /* ====================================
+           3. 输入框和表单样式（现代感核心）
+           ==================================== */
+        .form-group {
+            margin-bottom: 20px;
+            position: relative; /* 用于密码切换图标定位 */
+        }
+
+        .form-input {
+            width: 100%;
+            padding: 16px 18px; /* 增加内边距，使输入框更高 */
+            border: 2px solid var(--border-color);
+            border-radius: 10px;
+            font-size: 16px;
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+            background-color: var(--input-bg);
+            color: var(--text-color);
+        }
+        
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-color);
+            background-color: var(--card-bg);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2); /* 柔和焦点阴影 */
+        }
+
+        .form-input::placeholder {
+            color: var(--placeholder-color);
+        }
+
+        /* 密码切换图标 */
+        .password-toggle-icon {
+            position: absolute;
+            right: 15px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--placeholder-color);
+            cursor: pointer;
+            transition: color 0.2s;
+        }
+        .password-toggle-icon:hover {
+            color: var(--primary-color);
+        }
+
+        /* 错误消息样式 */
+        .error-message {
+            color: #ef4444; /* 红色 */
+            font-size: 14px;
+            margin-top: 5px;
+            display: none; /* 默认隐藏，JS控制显示 */
+        }
+        
+        /* 4. 按钮样式 (Loading State & Hover) */
+        .submit-btn {
+            width: 100%;
+            padding: 16px;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 18px; /* 字体加大 */
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            margin-top: 10px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: 10px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .submit-btn:hover {
+            background: var(--primary-hover);
+            box-shadow: 0 4px 15px rgba(79, 70, 229, 0.4);
+            transform: translateY(-1px);
+        }
+        
+        .submit-btn:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+            box-shadow: none;
+            transform: none;
+        }
+
+        /* Loading Spinner 动画 */
+        .spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid #fff;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: none; /* 默认隐藏 */
+        }
+        .submit-btn.loading .spinner {
+            display: block;
+        }
+        .submit-btn.loading span {
+            visibility: hidden; /* 隐藏文本 */
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 5. 辅助链接和分割线 */
+        .links {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 20px;
+            font-size: 14px;
+        }
+        
+        .links a {
+            color: var(--link-color);
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+        
+        .links a:hover {
+            text-decoration: underline;
+        }
+        
+        .divider {
+            display: flex;
+            align-items: center;
+            margin: 25px 0;
+        }
+        
+        .divider::before,
+        .divider::after {
+            content: "";
+            flex: 1;
+            height: 1px;
+            background-color: var(--border-color);
+            transition: background-color 0.4s;
+        }
+        
+        .divider span {
+            padding: 0 15px;
+            color: var(--placeholder-color);
+            font-size: 14px;
+        }
+        
+        .footer {
+            text-align: center;
+            margin-top: 30px;
+            color: var(--placeholder-color);
+            font-size: 13px;
+        }
+
+        /*6. 主题切换按钮*/
+        #theme-toggle {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            background: var(--input-bg);
+            border: 1px solid var(--border-color);
+            color: var(--text-color);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-size: 18px;
+            transition: all 0.3s;
+        }
+        #theme-toggle:hover {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+    </style>
+</head>
+<body class=""> <div class="login-container">
+        <button id="theme-toggle" aria-label="切换主题模式">
+            <i class="fas fa-moon"></i>
+        </button>
+
+        <div class="login-header">
+            <h1>用户登录</h1>
+            <p>欢迎回来，请登录您的账户</p>
+        </div>
+        
+        <form id="login-form" action="login" method="post">
+            <div class="form-group">
+                <input type="text" id="username" name="username" class="form-input" placeholder="用户名/邮箱/手机号" required autocomplete="username">
+                <div id="username-error" class="error-message"></div>
+            </div>
+            
+            <div class="form-group">
+                <input type="password" id="password" name="password" class="form-input" placeholder="密码" required autocomplete="current-password">
+                <i class="fas fa-eye-slash password-toggle-icon" id="password-toggle"></i>
+                <div id="password-error" class="error-message"></div>
+            </div>
+            
+            <button type="submit" class="submit-btn" id="submit-btn">
+                <span id="button-text">登录</span>
+                <div class="spinner"></div>
+            </button>
+            
+            <div class="divider">
+                <span>或</span>
+            </div>
+            
+            <div class="links">
+                <a href="registrationweb.html" target="_blank">注册账户</a>
+                <a href="newpasswordweb.html" target="_blank">忘记密码？</a>
+            </div>
+        </form>
+        
+        <div class="footer">
+            <p>© 2025 用户登录系统 | 保护您的隐私安全</p>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            const body = document.body;
+            const toggleButton = document.getElementById('theme-toggle');
+            const passwordField = document.getElementById('password');
+            const passwordToggle = document.getElementById('password-toggle');
+            const form = document.getElementById('login-form');
+            const submitBtn = document.getElementById('submit-btn');
+            const usernameInput = document.getElementById('username');
+            const passwordInput = document.getElementById('password');
+            // 1. 高级现代功能：暗色模式切换 (JS)
+            // 初始化主题：检查 localStorage
+            const storedTheme = localStorage.getItem('dark-mode');
+            if (storedTheme === 'true' || (storedTheme === null && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
+                body.classList.add('dark-mode');
+                toggleButton.innerHTML = '<i class="fas fa-sun"></i>';
+            } else {
+                toggleButton.innerHTML = '<i class="fas fa-moon"></i>';
+            }
+
+            // 切换主题逻辑
+            toggleButton.addEventListener('click', () => {
+                const isDark = body.classList.toggle('dark-mode');
+                localStorage.setItem('dark-mode', isDark);
+                toggleButton.innerHTML = isDark ? '<i class="fas fa-sun"></i>' : '<i class="fas fa-moon"></i>';
+            });
+            // 2. 增强可用性：密码可见性切换 (JS)
+            passwordToggle.addEventListener('click', () => {
+                const isPassword = passwordField.type === 'password';
+                passwordField.type = isPassword ? 'text' : 'password';
+                passwordToggle.classList.toggle('fa-eye', isPassword);
+                passwordToggle.classList.toggle('fa-eye-slash', !isPassword);
+            });
+            // 3. 实时表单验证和 Loading State (JS)
+            // 辅助函数：显示错误
+            function displayError(inputElement, message) {
+                const errorDiv = document.getElementById(`${inputElement.id}-error`);
+                if (errorDiv) {
+                    errorDiv.textContent = message;
+                    errorDiv.style.display = message ? 'block' : 'none';
+                    inputElement.style.borderColor = message ? '#ef4444' : 'var(--border-color)';
+                }
+            }
+
+            // 验证用户名/邮箱（示例：不能为空）
+            usernameInput.addEventListener('input', () => {
+                if (usernameInput.value.trim().length > 0) {
+                    displayError(usernameInput, '');
+                } else {
+                    displayError(usernameInput, '用户名不能为空');
+                }
+            });
+
+            // 验证密码（示例：至少6位）
+            passwordInput.addEventListener('input', () => {
+                if (passwordInput.value.length >= 6) {
+                    displayError(passwordInput, '');
+                } else {
+                    displayError(passwordInput, '密码长度至少为6位');
+                }
+            });
+
+
+            // 表单提交处理
+            form.addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                // 强制进行最终验证
+                let isValid = true;
+                if (usernameInput.value.trim().length === 0) {
+                    displayError(usernameInput, '用户名不能为空');
+                    isValid = false;
+                }
+                if (passwordInput.value.length < 6) {
+                    displayError(passwordInput, '密码长度至少为6位');
+                    isValid = false;
+                }
+
+                if (isValid) {
+                    // 1. 显示 Loading 状态
+                    submitBtn.classList.add('loading');
+                    submitBtn.disabled = true;
+
+                    // 2. 模拟异步登录请求
+                    console.log('正在提交登录请求...');
+                    
+                    setTimeout(() => {
+                        // 3. 模拟登录成功后的跳转或处理
+                        console.log('登录成功！');
+                        
+                        // 移除 Loading 状态并恢复按钮
+                        submitBtn.classList.remove('loading');
+                        submitBtn.disabled = false;
+                        document.getElementById('button-text').textContent = '登录成功';
+
+                        // 实际项目中可以执行 window.location.href = '/dashboard';
+                        alert('登录成功！将跳转到主页。'); 
+                        
+                        // 4. 恢复按钮文本 (如果需要用户再次操作)
+                        setTimeout(() => {
+                             document.getElementById('button-text').textContent = '登录';
+                        }, 1000);
+
+                    }, 2000); // 模拟 2 秒的网络延迟
+                }
+            });
+        });
+    </script>
+</body>
+</html>
